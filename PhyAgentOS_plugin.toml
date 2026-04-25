@@ -1,0 +1,42 @@
+[plugin]
+name = "unitree_g1_voice"
+version = "0.3.0"
+description = "Voice + Vision interaction plugin for Unitree G1 (33 preset skills, VLM multi-step, on-board TTS, HTTP-decoupled g1_action_server)"
+authors = ["PhyAgentOS community"]
+
+[driver]
+name = "g1_voice"
+module = "unitree_g1_voice_plugin.driver"
+class = "UnitreeG1VoiceDriver"
+profile_path = "unitree_g1_voice_plugin/profiles/g1_voice.md"
+
+[python]
+sys_paths = ["."]
+
+# Driver-side dependencies (lightweight; just `requests` for the HTTP client).
+[[requirements]]
+path = "requirements.txt"
+optional = false
+
+# Runtime-side dependencies for the agent host running voice / vision sessions
+# (ASR via SenseVoice/faster-whisper, OpenCV/PyZMQ for the camera stream,
+# numpy, sounddevice/PyAudio, etc). Optional because hal_watchdog can register
+# the driver and call `voice_skill` / `voice_speak` / `voice_stop` without
+# ever spawning a session.
+[[requirements]]
+path = "runtime/requirements.txt"
+optional = true
+
+[runtime]
+# The two interactive runtimes (voice_only, vision_voice) are launched as
+# child processes by the driver via execute_action("voice_session", ...) /
+# ("vlm_session", ...). They live in runtime/ and never import each other.
+voice_only_entry = "runtime.voice_only.voice_bridge"
+vision_voice_entry = "runtime.vision_voice.vlm_bridge"
+
+# The on-board action server lives in g1_server/ and is deployed separately
+# to the G1 host. From the plugin repo root:
+#   ssh unitree@<g1_ip> "mkdir -p ~/g1_voice_server"
+#   scp -r g1_server/* unitree@<g1_ip>:~/g1_voice_server/
+# It is NOT part of the agent-host pip install.
+g1_server_dir = "g1_server"

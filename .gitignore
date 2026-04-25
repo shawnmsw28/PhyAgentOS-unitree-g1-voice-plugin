@@ -1,0 +1,42 @@
+# --- Python build / cache ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+
+# --- Test / lint cache ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# --- Virtualenvs ---
+.venv/
+venv/
+env/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+.cursor/
+.DS_Store
+Thumbs.db
+
+# --- Plugin runtime artefacts (generated at runtime, never commit) ---
+runtime/voice_only/voice_memory/
+runtime/vision_voice/vlm_memory/
+runtime/vision_voice/vlm_frames_debug/
+runtime/**/cam_probe_*.jpg
+voice_memory/
+
+# --- Workspace logs accidentally placed inside the repo ---
+workspace/
+*.log

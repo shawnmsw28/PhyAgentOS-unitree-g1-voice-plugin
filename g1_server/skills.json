@@ -1,0 +1,354 @@
+{
+  "_meta": {
+    "version": "0.3.0",
+    "note": "client 字段：loco = LocoClient（全身 FSM/速度），arm_action = G1ArmActionClient（手臂动作库）。arm_action 类动作执行后默认 auto_release=true 会调用 release arm 复位。voice_safe=false 的技能在语音/LLM 通道默认被拒执行（只说话不切状态），避免 ASR 识别错触发危险动作。手动 curl 时传 allow_unsafe=true 可强制执行。"
+  },
+  "skills": {
+    "start_main_control": {
+      "description": "切换到主控/平衡模式（FSM 500），所有高层 RPC 才能生效。开机或退出 lowcmd 后必须先调一次。",
+      "keywords": ["开始", "启动", "主控", "进入主控", "解除阻尼", "唤醒", "准备好"],
+      "client": "loco",
+      "method": "Start",
+      "args": [],
+      "voice_safe": false,
+      "tts_before": "进入主控模式。",
+      "tts_after": "好啦，可以指挥我了。"
+    },
+    "walk_forward": {
+      "description": "机器人向前走一小段（约 1 秒，0.3 m/s）",
+      "keywords": ["前进", "向前", "走过来", "过来", "来这里", "靠近"],
+      "client": "loco",
+      "method": "Move",
+      "args": [0.3, 0.0, 0.0],
+      "post_stop_move": true,
+      "voice_safe": false,
+      "tts_before": "好的，我来啦！",
+      "tts_after": "到啦！"
+    },
+    "walk_backward": {
+      "description": "机器人向后退一小段",
+      "keywords": ["后退", "退后", "往后", "退一步"],
+      "client": "loco",
+      "method": "Move",
+      "args": [-0.2, 0.0, 0.0],
+      "post_stop_move": true,
+      "voice_safe": false,
+      "tts_before": "好的，往后退。",
+      "tts_after": null
+    },
+    "turn_left": {
+      "description": "机器人原地左转约 90 度",
+      "keywords": ["左转", "向左转", "往左"],
+      "client": "loco",
+      "method": "Move",
+      "args": [0.0, 0.0, 0.8],
+      "move_duration_sec": 3.0,
+      "voice_safe": false,
+      "tts_before": "向左转。",
+      "tts_after": null
+    },
+    "turn_right": {
+      "description": "机器人原地右转约 90 度",
+      "keywords": ["右转", "向右转", "往右"],
+      "client": "loco",
+      "method": "Move",
+      "args": [0.0, 0.0, -0.8],
+      "move_duration_sec": 3.0,
+      "voice_safe": false,
+      "tts_before": "向右转。",
+      "tts_after": null
+    },
+    "turn_left_short": {
+      "description": "机器人原地小幅左转约 30 度（0.8 rad/s × 1s）。适合用于根据记忆回到之前某帧看到过的场景，比如全 turn_left 时第二帧是目标，下一步就用这个小步反向 turn_right_short 回到目标。",
+      "keywords": ["小左转", "微左转", "稍微左转"],
+      "client": "loco",
+      "method": "Move",
+      "args": [0.0, 0.0, 0.8],
+      "move_duration_sec": 1.0,
+      "voice_safe": false,
+      "tts_before": "小幅左转。",
+      "tts_after": null
+    },
+    "turn_right_short": {
+      "description": "机器人原地小幅右转约 30 度（0.8 rad/s × 1s）。适合根据记忆回到之前某帧看到过的场景（大 turn_left/turn_right 冲过头了用这个回来）。",
+      "keywords": ["小右转", "微右转", "稍微右转"],
+      "client": "loco",
+      "method": "Move",
+      "args": [0.0, 0.0, -0.8],
+      "move_duration_sec": 1.0,
+      "voice_safe": false,
+      "tts_before": "小幅右转。",
+      "tts_after": null
+    },
+    "stand_up": {
+      "description": "机器人从蹲姿/低姿站起",
+      "keywords": ["站起来", "起来", "站好", "站直"],
+      "client": "loco",
+      "method": "Squat2StandUp",
+      "args": [],
+      "pre_damp": true,
+      "voice_safe": false,
+      "tts_before": "好的，站起来！",
+      "tts_after": null
+    },
+    "squat": {
+      "description": "机器人蹲下",
+      "keywords": ["蹲下", "蹲", "矮一点", "低一点"],
+      "client": "loco",
+      "method": "StandUp2Squat",
+      "args": [],
+      "voice_safe": false,
+      "tts_before": "好的，蹲下来！",
+      "tts_after": null
+    },
+    "high_stand": {
+      "description": "机器人切到高站姿",
+      "keywords": ["高站", "高一点", "升高", "高站姿"],
+      "client": "loco",
+      "method": "HighStand",
+      "args": [],
+      "voice_safe": false,
+      "tts_before": "切到高站姿。",
+      "tts_after": null
+    },
+    "low_stand": {
+      "description": "机器人切到低站姿",
+      "keywords": ["低站", "矮站", "低站姿"],
+      "client": "loco",
+      "method": "LowStand",
+      "args": [],
+      "voice_safe": false,
+      "tts_before": "切到低站姿。",
+      "tts_after": null
+    },
+    "damp": {
+      "description": "进入阻尼模式（停止运动 / 安全态）。会退出主控，之后的高层动作都会被拒绝。",
+      "keywords": ["停下", "停止", "别动", "停", "阻尼", "放松"],
+      "client": "loco",
+      "method": "Damp",
+      "args": [],
+      "voice_safe": false,
+      "tts_before": "好的，我停下。",
+      "tts_after": null
+    },
+    "wave_hand": {
+      "description": "全身挥手（不转身）",
+      "keywords": ["挥手", "打招呼", "嗨", "你好", "招手", "挥挥手", "hi"],
+      "client": "loco",
+      "method": "WaveHand",
+      "args": [false],
+      "tts_before": "嗨，你好呀！",
+      "tts_after": null
+    },
+    "wave_hand_turn": {
+      "description": "全身挥手并转身（朝向声源/操作员）",
+      "keywords": ["转过来打招呼", "转身挥手", "面向我挥手"],
+      "client": "loco",
+      "method": "WaveHand",
+      "args": [true],
+      "tts_before": "嗨，看到你啦！",
+      "tts_after": null
+    },
+    "shake_hand_loco": {
+      "description": "LocoClient 全身握手（两段式：伸手 -> 收手）",
+      "keywords": ["握手", "握个手", "和我握手", "伸手握手"],
+      "client": "loco",
+      "method": "ShakeHand",
+      "args": [],
+      "two_stage_shake": true,
+      "stage_interval_sec": 3.0,
+      "tts_before": "很高兴认识你！",
+      "tts_after": null
+    },
+    "arm_shake_hand": {
+      "description": "G1ArmAction：纯手臂版握手（更短、不动腿）",
+      "keywords": ["小握手", "只手握", "手臂握手"],
+      "client": "arm_action",
+      "action": "shake hand",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "握个手吧！",
+      "tts_after": null
+    },
+    "hug": {
+      "description": "G1ArmAction：双臂张开做拥抱姿势",
+      "keywords": ["抱抱", "拥抱", "抱一个", "给我个拥抱"],
+      "client": "arm_action",
+      "action": "hug",
+      "hold_sec": 2.5,
+      "auto_release": true,
+      "tts_before": "来抱一个！",
+      "tts_after": null
+    },
+    "high_five": {
+      "description": "G1ArmAction：举手击掌",
+      "keywords": ["击掌", "high five", "击个掌", "high5"],
+      "client": "arm_action",
+      "action": "high five",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "啪！",
+      "tts_after": null
+    },
+    "clap": {
+      "description": "G1ArmAction：鼓掌",
+      "keywords": ["鼓掌", "拍手", "啪啪啪", "为我鼓掌"],
+      "client": "arm_action",
+      "action": "clap",
+      "hold_sec": 2.0,
+      "auto_release": false,
+      "tts_before": "好的，给你鼓掌！",
+      "tts_after": null
+    },
+    "heart": {
+      "description": "G1ArmAction：双手比心",
+      "keywords": ["比心", "爱心", "比个心", "心心"],
+      "client": "arm_action",
+      "action": "heart",
+      "hold_sec": 2.5,
+      "auto_release": true,
+      "tts_before": "比个心给你！",
+      "tts_after": null
+    },
+    "right_heart": {
+      "description": "G1ArmAction：右手比心",
+      "keywords": ["右手比心", "单手比心"],
+      "client": "arm_action",
+      "action": "right heart",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "单手比个心。",
+      "tts_after": null
+    },
+    "hands_up": {
+      "description": "G1ArmAction：双手举高",
+      "keywords": ["举手", "举起来", "投降", "双手举高"],
+      "client": "arm_action",
+      "action": "hands up",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "举高高。",
+      "tts_after": null
+    },
+    "high_wave": {
+      "description": "G1ArmAction：高位挥手（不切 FSM，更稳）",
+      "keywords": ["大力挥手", "高高挥手", "用力打招呼"],
+      "client": "arm_action",
+      "action": "high wave",
+      "hold_sec": 2.0,
+      "auto_release": false,
+      "tts_before": "嗨——",
+      "tts_after": null
+    },
+    "face_wave": {
+      "description": "G1ArmAction：脸前挥手（招呼）",
+      "keywords": ["在脸边挥手", "脸前挥手"],
+      "client": "arm_action",
+      "action": "face wave",
+      "hold_sec": 2.0,
+      "auto_release": false,
+      "tts_before": "嘿。",
+      "tts_after": null
+    },
+    "left_kiss": {
+      "description": "G1ArmAction：左手飞吻",
+      "keywords": ["左手飞吻", "左飞吻"],
+      "client": "arm_action",
+      "action": "left kiss",
+      "hold_sec": 2.0,
+      "auto_release": false,
+      "tts_before": "么么哒！",
+      "tts_after": null
+    },
+    "right_kiss": {
+      "description": "G1ArmAction：右手飞吻",
+      "keywords": ["右手飞吻", "右飞吻"],
+      "client": "arm_action",
+      "action": "right kiss",
+      "hold_sec": 2.0,
+      "auto_release": false,
+      "tts_before": "么么哒！",
+      "tts_after": null
+    },
+    "two_hand_kiss": {
+      "description": "G1ArmAction：双手飞吻",
+      "keywords": ["飞吻", "么么哒", "双手飞吻"],
+      "client": "arm_action",
+      "action": "two-hand kiss",
+      "hold_sec": 2.5,
+      "auto_release": false,
+      "tts_before": "么——么——哒！",
+      "tts_after": null
+    },
+    "reject": {
+      "description": "G1ArmAction：拒绝（摆手）",
+      "keywords": ["拒绝", "不要", "摆手", "no"],
+      "client": "arm_action",
+      "action": "reject",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "不行哦。",
+      "tts_after": null
+    },
+    "right_hand_up": {
+      "description": "G1ArmAction：右手举起",
+      "keywords": ["举右手", "右手举起"],
+      "client": "arm_action",
+      "action": "right hand up",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "右手举起。",
+      "tts_after": null
+    },
+    "x_ray": {
+      "description": "G1ArmAction：X-Ray 姿势（双手前伸）",
+      "keywords": ["x光", "x-ray", "x ray", "前伸双手"],
+      "client": "arm_action",
+      "action": "x-ray",
+      "hold_sec": 2.0,
+      "auto_release": true,
+      "tts_before": "X-Ray！",
+      "tts_after": null
+    },
+    "release_arm": {
+      "description": "G1ArmAction：释放手臂回到默认姿态（任何 arm_action 后的复位）",
+      "keywords": ["放下手", "手臂复位", "放下手臂", "释放手臂", "归位"],
+      "client": "arm_action",
+      "action": "release arm",
+      "hold_sec": 0.0,
+      "auto_release": false,
+      "tts_before": "手臂归位。",
+      "tts_after": null
+    },
+
+    "dance": {
+      "description": "跳一段简易舞蹈：脸前挥手打招呼 → 比心 → 双手飞吻 → 鼓掌收尾。纯手臂表演，不走路、不转圈、不掺 LocoClient（避免和 arm_action 冲突）。官方 SDK 没有 Dance API，这是用已有动作拼出的 macro。可以配 step_replies 分段解说。",
+      "keywords": ["跳舞", "跳个舞", "跳支舞", "舞蹈", "来段舞", "表演一下", "跳一段"],
+      "client": "macro",
+      "sequence": [
+        { "skill": "face_wave",     "min_after_sec": 0.3 },
+        { "skill": "heart",         "min_after_sec": 0.3 },
+        { "skill": "two_hand_kiss", "min_after_sec": 0.3 },
+        { "skill": "clap",          "min_after_sec": 0.0 }
+      ],
+      "voice_safe": true,
+      "tts_before": "好的，我给你跳一个！",
+      "tts_after": null
+    },
+
+    "kungfu": {
+      "description": "武术亮相三段：抱拳亮相（用 hands_up 代替，SDK 没有真抱拳 action）→ X光激光炮姿势 → 鼓掌收势。纯手臂表演，不走路，安全可语音触发。可以配 step_replies 分段解说。",
+      "keywords": ["功夫", "武术", "来段功夫", "功夫秀", "武术表演", "耍一段", "亮相"],
+      "client": "macro",
+      "sequence": [
+        { "skill": "hands_up",  "min_after_sec": 0.3 },
+        { "skill": "x_ray",     "min_after_sec": 0.3 },
+        { "skill": "clap",      "min_after_sec": 0.0 }
+      ],
+      "voice_safe": true,
+      "tts_before": "那我就献丑了！",
+      "tts_after": null
+    }
+  },
+  "fallback_tts": "抱歉，我还没学会这个动作。你可以让我前进、挥手、握手、拥抱、比心、击掌、鼓掌，也可以让我跳舞或者来段功夫。"
+}

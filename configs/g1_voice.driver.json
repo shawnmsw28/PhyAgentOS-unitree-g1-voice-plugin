@@ -1,0 +1,9 @@
+{
+  "server_url": "http://192.168.123.164:8090",
+  "allow_unsafe": false,
+  "timeout": 60.0,
+  "cam_host": "192.168.123.164",
+  "cam_port": 55555,
+  "vlm_mode": "multi_step",
+  "vlm_max_steps": 10
+}

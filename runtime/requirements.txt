@@ -1,0 +1,29 @@
+# Runtime-side deps (agent host, py3.10+).
+# These are needed only when the driver actually launches one of the two
+# session runtimes via execute_action("voice_session", ...) or
+# execute_action("vlm_session", ...). hal_watchdog can register the driver
+# and serve voice_skill / voice_speak / voice_stop without any of these.
+# Tested on Linux + macOS; Windows users should run via WSL2.
+
+# Shared
+requests>=2.31
+
+# Local TTS on the agent host (optional speaker=local fallback; G1 on-board TTS is default)
+edge-tts>=6.1
+
+# ASR — default backend is SenseVoice (CPU, local, Chinese-strong)
+# funasr 跑 SenseVoice 推理时强依赖 torch + torchaudio；它自己不会 pin 版本。
+# 这里不锁上限是为了兼容高 CUDA 卡（torch 2.4+ 才支持新 cudnn / sm_90 等架构）；
+# 如果你装的是 CPU-only 环境且 funasr 启动时报 UnpicklingError /
+# `_rebuild_tensor_v2`，再回退到 `torch<=2.3 torchaudio<=2.3` 即可。
+torch
+torchaudio
+funasr>=1.1.0
+modelscope>=1.13.0
+# 备选 backend（ASR_BACKEND=faster_whisper）
+# faster-whisper>=1.0
+
+# vision_voice 专用：摄像头 + 图像
+opencv-python>=4.8    # JPEG 解码 / 缩放 / 调试存帧
+numpy>=1.24
+pyzmq>=25.0           # 订阅 G1 teleimager-server 的 ZMQ JPEG 流

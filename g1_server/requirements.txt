@@ -1,0 +1,4 @@
+# G1 Linux 端依赖（g1_action_server.py）
+# 注意：unitree_sdk2py 不在 PyPI，必须从源码安装：
+#   cd ~/unitree_sdk2_python-master && pip install -e .
+flask>=3.0

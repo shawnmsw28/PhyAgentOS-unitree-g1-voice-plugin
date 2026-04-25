@@ -1,0 +1,13 @@
+# Agent-host deps (py3.10+, OS-agnostic).
+# The driver only needs requests. The voice-only runtime uses SenseVoice via
+# FunASR for local ASR when ASR_BACKEND=sensevoice.
+requests>=2.28
+
+# Voice-only local ASR (SenseVoice)
+numpy>=1.23
+sounddevice>=0.4
+soundfile>=0.12
+torch
+torchaudio
+funasr>=1.1.0
+modelscope>=1.13.0
