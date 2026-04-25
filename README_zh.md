@@ -226,7 +226,7 @@ paos onboard
 ### 2. 在 agent 主机装本插件
 
 ```bash
-git clone <本仓库地址> PhyAgentOS-unitree-g1-voice-plugin
+git clone https://github.com/shawnmsw28/PhyAgentOS-unitree-g1-voice-plugin/tree/main PhyAgentOS-unitree-g1-voice-plugin
 cd PhyAgentOS-unitree-g1-voice-plugin
 pip install -e .
 ```

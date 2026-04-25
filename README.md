@@ -227,7 +227,7 @@ You should see `Created workspace at ~/.PhyAgentOS/workspace`. This is what `hal
 ### 2. Install the driver on the agent host
 
 ```bash
-git clone <this repo url> PhyAgentOS-unitree-g1-voice-plugin
+git clone https://github.com/shawnmsw28/PhyAgentOS-unitree-g1-voice-plugin/tree/main PhyAgentOS-unitree-g1-voice-plugin
 cd PhyAgentOS-unitree-g1-voice-plugin
 pip install -e .
 ```
